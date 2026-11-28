@@ -12,11 +12,11 @@
 /* ---------- Level 2 mobs ---------- */
 // Regular spawns are thinned 40% at the start, easing to none by 5:00 (walls, rings and boss summons are untouched);
 // mob health grows an extra 50% between 2:00 and 8:00.
-{ const _p = pickE; pickE = function () { if (S.stage == 2) S._pk2 = 1; return _p(); }; }
+{ const _p = pickE; pickE = function () { if (S.stage == 2 && !S.endless) S._pk2 = 1; return _p(); }; }
 { const _s = spawnE; spawnE = function (k) {
     if (S._pk2) { S._pk2 = 0; if (S.stage == 2 && Math.random() < .4 * Math.max(0, 1 - S.t / 300)) return; }
     return _s(k); }; }
-{ const _h = DIFF.hp; DIFF.hp = t => _h(t) * (S.stage == 2 ? 1 + .5 * Math.max(0, Math.min(1, (t - 120) / 360)) : 1); }
+{ const _h = DIFF.hp; DIFF.hp = t => _h(t) * (S.stage == 2 && !S.endless ? 1 + .5 * Math.max(0, Math.min(1, (t - 120) / 360)) : 1); }
 
 /* ---------- Dragon Balls ---------- */
 { const _b = spawnBall; spawnBall = function () { _b(); S.dbT *= 1.15; }; }
@@ -51,8 +51,9 @@ const angD = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
 const inGap = (c, x, y) => angD(Math.atan2(y - c.y, x - c.x), c.g) < c.gw;
 const B12X = {
   // Burter: PURPLE COMET. A ring of comet trail closes in on you; only the gap between the green markers is safe.
+  // (radius fits the screen: a portrait phone sees about 450 world units across)
   bur(e, dt) { e.pcT = (e.pcT ?? 8) - dt;
-    if (e.pcT <= 0 && !S.comet) { e.pcT = e.rage ? 9 : 12; S.comet = { x: S.p.x, y: S.p.y, R: 300, t: 0, g: Math.random() * 6.283, gw: .36 }; ban('PURPLE COMET! ESCAPE THROUGH THE GAP!'); sfxPlay('bosscharge'); } },
+    if (e.pcT <= 0 && !S.comet) { e.pcT = e.rage ? 9 : 12; S.comet = { x: S.p.x, y: S.p.y, R: Math.min(300, Math.min(W, H) / 2 - 20), t: 0, g: Math.random() * 6.283, gw: .36 }; ban('PURPLE COMET! ESCAPE THROUGH THE GAP!'); sfxPlay('bosscharge'); } },
   // Captain Ginyu: BODY CHANGE. A slow beam; if it catches you, your controls are reversed for 4 s.
   gin(e, dt) { e.bcT = (e.bcT ?? 5) - dt;
     if (e.bcT <= 0 && !(S.swap > 0) && !S.bcl) { e.bcT = e.rage ? 7 : 9.5; lane(e.x, e.y, Math.atan2(S.p.y - e.y, S.p.x - e.x), 1000, 46, 1, 0, 'pu'); S.bcl = S.lns[S.lns.length - 1]; ban('BODY CHANGE!'); sfxPlay('charge'); } },

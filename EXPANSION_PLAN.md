@@ -913,8 +913,8 @@ The bot loses far more than you do, so read these as before/after deltas, not as
 | L2 survival | 10:36 | 5:40 |
 | L2 reach Frieza | 11/16 | 4/24 |
 | L2 Burter & Jeice killed / HP lost | 14/16 / 13% | 8/22 / 44% |
-| L2 kiting bot, Recoome HP lost | 34% | 40% |
-| L2 kiting bot, reach Frieza | 8/16 | 1/16 |
+| L2 kiting bot (holds 300-450 px off), Recoome killed / HP lost | 14/16 / 34% | 5/24 / 63% |
+| L2 kiting bot, reach Frieza | 8/16 | 0/24 |
 | L3 survival | 5:31 | 4:22 |
 | L3 Android 19 killed | 6/16 | 2/16 |
 | L4 survival | 4:40 | 5:04 (Pui Pui untouched) |
@@ -924,6 +924,14 @@ The bot loses far more than you do, so read these as before/after deltas, not as
   survived only 3:10 on Level 4. Your note confirmed he should stay as he was.
 - The comet first slowed for 1.2 s. In a crowd that got the bot swarmed (Burter & Jeice killed in 3/15 runs), so the slow
   was shortened.
+
+**More fixes.**
+- The comet's starting radius is capped to the screen (`min(300, min(W, H)/2 - 20)`). On a portrait phone the view is about
+  450 world units wide, so a 300 ring put the gap markers off-screen. Checked in a 375x812 emulated viewport.
+- The Level 2 mob changes skip Endless. Endless sets `S.stage = 2` on its Namek loops, where the clock is always past 8:00.
+- A smoke test of Endless ran through the Wasteland and Namek into Cell with no errors.
+- Known quirk: Body Change mirrors every change to the hero's position during its 4 s, so knockback runs backwards too.
+  Facing and volley lead also point the "wrong" way.
 
 **Dials, if it's now too much:** `b12m` (boss damage), `B12RAGE` (enrage time), the lead factor `.3` in `fan`, the lunge
 cooldowns `gcT`, and per mechanic: comet `pcT`, `gw`, damage; body change `bcT`; grip pull speed `90`.
