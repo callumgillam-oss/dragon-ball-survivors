@@ -877,6 +877,57 @@ Players found it weak with little game feel. New loop, ABSORB then RELEASE (`BAR
 - Secret achievement "Hakai" (hint: "Some gods hate waiting."), +500 Zeni.
 - Debug: set `V2.bc.fix` to pin the scene clock for screenshots.
 
+### Playtest pass 5 (2026-11-28), new file docs/tune12.js
+Your notes: Level 1 is right. Levels 2 and 3 fell on the first or second run. Level 2 spawns too much early and doesn't scale
+enough. Level 2-3 bosses are "kite simulators". Dragon Balls come a little too fast. Pui Pui's gravity slow made him a
+meaningful fight, and other bosses should get mechanics like it.
+- **Level 2 mobs.** Regular spawns are thinned by 40% at 0:00, easing to no thinning by 5:00. Walls, rings and boss
+  summons are unchanged. Mob health gains an extra +50% between 2:00 and 8:00.
+- **Bosses on Levels 2-4 and Endless** (Level 1 and Pui Pui are untouched):
+  - +10% move speed and +15% damage (Level 4 gets +10% damage, since it already has +80% health).
+  - Volleys aim 30% of the way toward where you're running.
+  - A telegraphed **lunge**: a 0.6 s orange lane, then a dash. It fires when you stay more than 300 px away for 1.2 s, and
+    on a timer for bosses that have no dash or teleport of their own.
+  - After 70 s alive a boss is **enraged**: a banner, a red aura, 35% faster attacks and +15% speed.
+- **New signature mechanics**, one each for bosses that had none, built in the style of Pui Pui:
+  - **Burter: Purple Comet.** A ring closes on you over 2.4 s. The only safe way out is the gap between the green markers.
+    A hit does 20 damage and slows you for 0.6 s.
+  - **Captain Ginyu: Body Change.** A 1 s purple beam. If it hits, your controls are reversed for 4 s.
+  - **Frieza (Final Form): Namek cracking.** The middle Death Beam of each volley leaves a burning fissure for 5.5 s. The
+    fissure slows you and burns about 15 damage a second.
+  - **Dr. Gero: Energy Absorption.** A 0.8 s lock-on, then 2.6 s of pull toward him at 90 px/s, which is less than your
+    speed, so you can run against it. It drains your HP (it can't kill you) and heals him about 4%. This replaces the timed
+    lunge for him.
+- **Dragon Balls.** The spawn timer is 15% slower on every level (both sets).
+- **Bot (tools/balance-bot.js).**
+  - It now records `wishT`/`wish2T` (when each set of seven is complete) and `lunges`.
+  - `window.BOT_KITE = 1` makes it hold 300-450 px off bosses, the way a kiting player does. The default is 130-260.
+  - It heads for the comet gap, avoids fissures and steers the other way while reversed.
+
+**Measurements.** Baseline runs, 16-24 per setting, with shops at Level 2 6,000 Zeni, Level 3 12,000 and Level 4 16,000.
+The bot loses far more than you do, so read these as before/after deltas, not as win rates.
+
+| | Before | After |
+|---|---|---|
+| L1 (control) | Raditz 16/16 killed, Nappa 5/11 | Raditz 24/24, Nappa 7/19 (unchanged) |
+| L2 survival | 10:36 | 5:40 |
+| L2 reach Frieza | 11/16 | 4/24 |
+| L2 Burter & Jeice killed / HP lost | 14/16 / 13% | 8/22 / 44% |
+| L2 kiting bot, Recoome HP lost | 34% | 40% |
+| L2 kiting bot, reach Frieza | 8/16 | 1/16 |
+| L3 survival | 5:31 | 4:22 |
+| L3 Android 19 killed | 6/16 | 2/16 |
+| L4 survival | 4:40 | 5:04 (Pui Pui untouched) |
+
+**Notes from tuning.**
+- The first version also changed Pui Pui. Leading aim plus his gravity made him a wall: the bot lost 81% HP to him and
+  survived only 3:10 on Level 4. Your note confirmed he should stay as he was.
+- The comet first slowed for 1.2 s. In a crowd that got the bot swarmed (Burter & Jeice killed in 3/15 runs), so the slow
+  was shortened.
+
+**Dials, if it's now too much:** `b12m` (boss damage), `B12RAGE` (enrage time), the lead factor `.3` in `fan`, the lunge
+cooldowns `gcT`, and per mechanic: comet `pcT`, `gw`, damage; body change `bcT`; grip pull speed `90`.
+
 ## 13. Decisions (answered 2026-11-12)
 1. "Dragon scouter" = the **Dragon Radar** passive. ✓
 2. **Phase A ships now** as a 2.1 patch, before the big update. ✓

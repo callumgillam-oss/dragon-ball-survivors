@@ -147,6 +147,9 @@ window.simRun = async function (o) {
         for (const z of S.stn || []) if (Math.hypot(px - z.x, py - z.y) < z.r + 14) danger += 25;
         for (const z of S.cpd || []) if (Math.hypot(px - z.x, py - z.y) < z.r + 8) danger += 4;
         if (S.pb && T == .4) { let sd = 1e9, sr = 60; for (const q of S.pb.safe) { const d = Math.hypot(px - q.x, py - q.y); if (d < sd) { sd = d; sr = q.r; } } danger += sd < sr * .6 ? 0 : 20 + sd / 6; }
+        if (S.comet && typeof cageR == 'function') { const c = S.comet, Rt = cageR(c, c.t + T), d = Math.hypot(px - c.x, py - c.y);   // Burter's Purple Comet ring
+          if (c.t + T > .6 && Math.abs(d - Rt) < 26 && !inGap(c, px, py)) danger += 40; }
+        if (typeof inLane == 'function') for (const f of S.fis || []) if (inLane(f, px, py, 10)) danger += 10;   // Frieza's fissures
         if (!window.BOT_NOLANE) for (const l of S.lns || []) {   // telegraphed beam lanes (Frieza's Death Beams, etc.): step out of the stripe
           if (l.on > 0 || l.t > T + .35) continue; const c = Math.cos(l.a), sn = Math.sin(l.a), dx = px - l.x, dy = py - l.y, al = dx * c + dy * sn, pp = Math.abs(-dx * sn + dy * c);
           if (al > -20 && al < l.len && pp < l.w / 2 + 16) danger += (l.d || 20) * 2;
@@ -159,7 +162,10 @@ window.simRun = async function (o) {
       if (tgt) { const tx = tgt.x - p.x, ty = tgt.y - p.y, tl = Math.hypot(tx, ty) || 1; score += (dx0 * tx + dy0 * ty) / tl * (hpF < .35 && (S.beans || []).includes(tgt) ? 3 : (S.balls || []).includes(tgt) ? 2 : 0.6); }
       // stay in fighting range of the nearest boss (a human engages bosses; outrunning them forever isn't playing)
       { let bo = null, bd = 1e9; for (const e of S.en) if (e.boss) { const d = Math.hypot(e.x - p.x, e.y - p.y); if (d < bd) { bd = d; bo = e; } }
-        if (bo) { const nx = p.x + dx0 * sp * .5, ny = p.y + dy0 * sp * .5, nd = Math.hypot(bo.x - nx, bo.y - ny); score -= Math.max(0, nd - 260) / 60 + Math.max(0, 130 - nd) / 40; } }
+        if (bo) { const nx = p.x + dx0 * sp * .5, ny = p.y + dy0 * sp * .5, nd = Math.hypot(bo.x - nx, bo.y - ny); const lo = window.BOT_KITE ? 300 : 130, hi = window.BOT_KITE ? 450 : 260;   // BOT_KITE: keep a long way off like a kiting player
+          score -= Math.max(0, nd - hi) / 60 + Math.max(0, lo - nd) / 40; } }
+      if (S.comet) { const c = S.comet, R = typeof cageR == 'function' ? cageR(c, c.t) : c.R;   // inside the closing ring: head for the gap
+        if (Math.hypot(p.x - c.x, p.y - c.y) < R) { const gx = c.x + Math.cos(c.g) * R - p.x, gy = c.y + Math.sin(c.g) * R - p.y, gl_ = Math.hypot(gx, gy) || 1; score += (dx0 * gx + dy0 * gy) / gl_ * 3; } }
       // prefer keeping momentum so we don't jitter
       score += (dx0 * (S.mvx || 0) + dy0 * (S.mvy || 0)) * 0.15;
       if (k === 16) score -= 0.4;
@@ -171,15 +177,18 @@ window.simRun = async function (o) {
     // imperfect human: reaction noise
     if (o.skill < 1) { mx += (rnd() - .5) * (1 - o.skill) * 1.2; my += (rnd() - .5) * (1 - o.skill) * 1.2; }
     const ml = Math.hypot(mx, my); GP.x = ml ? mx / ml : 0; GP.y = ml ? my / ml : 0;
+    if (S.swap > 0) { GP.x = -GP.x; GP.y = -GP.y; }   // Ginyu's body change: a player steers the other way
     if (typeof ub !== 'undefined' && ub.classList.contains('rdy')) { try { ultFire(); } catch (e) { } }
     update(dt);
     log.hpLow = Math.min(log.hpLow, p.hp / p.max);
+    if (S.dbGot >= 7 && log.wishT == null) log.wishT = +S.t.toFixed(0);   // when the first set of Dragon Balls is complete
+    if (S.dbGot >= 7 && S.set2 && log.wish2T == null) log.wish2T = +S.t.toFixed(0);   // the Namekian set
     for (const e of S.en) if (e.boss && !seen[e.k]) { seen[e.k] = 1; log.ev.push(['spawn', e.k, +S.t.toFixed(0), +(p.hp / p.max).toFixed(2), p.lv]); }
     for (const k in seen) if (seen[k] === 1 && !S.en.some(e => e.k === k)) { seen[k] = 2; log.ev.push(['kill', k, +S.t.toFixed(0), +(p.hp / p.max).toFixed(2), p.lv]); }
     if (++steps % 3600 === 0) { log.lv.push([+S.t.toFixed(0), p.lv, S.kills, S.en.length]); await new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => r(); c.port2.postMessage(0); }); /* MessageChannel: not throttled in hidden tabs */ }
   }
   GP.x = GP.y = 0;
-  const res = { stage: o.stage, dlv: o.dlv, hero: o.hero, skill: o.skill, build: o.build, result: S.mode, hpLow: +log.hpLow.toFixed(2), wishes: Object.keys(S.myth || {}).filter(k => S.myth[k]).join(','), db: S.dbGot || 0, dbSp: S.dbN || 0, revived: !!S.revived, t: +S.t.toFixed(0), lv: S.p.lv, kills: S.kills, ev: log.ev, prog: log.lv, w: JSON.stringify(S.w), evo: Object.keys(S.evo).join(',') };
+  const res = { stage: o.stage, dlv: o.dlv, hero: o.hero, skill: o.skill, build: o.build, result: S.mode, hpLow: +log.hpLow.toFixed(2), wishes: Object.keys(S.myth || {}).filter(k => S.myth[k]).join(','), db: S.dbGot || 0, wishT: log.wishT, wish2T: log.wish2T, lunges: S.b12n || 0, dbSp: S.dbN || 0, revived: !!S.revived, t: +S.t.toFixed(0), lv: S.p.lv, kills: S.kills, ev: log.ev, prog: log.lv, w: JSON.stringify(S.w), evo: Object.keys(S.evo).join(',') };
   res.dmg = Object.fromEntries(Object.entries(DMG).map(([k, v]) => [k, Math.round(v)]).sort((a, b) => b[1] - a[1]).slice(0, 6));
   if (!o.keepMeta) Object.assign(META, JSON.parse(saveMeta));
   if (o.profile && saveP) { P = JSON.parse(saveP); saveProg(); }
